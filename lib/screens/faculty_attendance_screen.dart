@@ -211,22 +211,43 @@ class _FacultyAttendanceScreenState extends State<FacultyAttendanceScreen> {
                   final faculty = _faculties[index];
                   final status = _attendanceStatus[faculty['id']] ?? 'present';
                   return Card(
-                    margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          CircleAvatar(backgroundColor: _getStatusColor(status).withOpacity(0.2), child: Text((faculty['name'] ?? '?')[0].toUpperCase(), style: TextStyle(color: _getStatusColor(status), fontWeight: FontWeight.bold))),
-                          const SizedBox(width: 12),
-                          SizedBox(width: 120, child: Text(faculty['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis)),
-                          const SizedBox(width: 8),
-                          SizedBox(width: 150, child: Text('Subject: ${faculty['subject'] ?? 'N/A'}', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
-                          const Spacer(),
-                          _buildStatusToggle(faculty['id'], status),
-                        ],
-                      ),
-                    ),
-                  );
+  margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+  child: Padding(
+    padding: const EdgeInsets.all(12),
+    child: Row(
+      children: [
+        CircleAvatar(
+          backgroundColor: _getStatusColor(status).withOpacity(0.2),
+          child: Text((faculty['name'] ?? '?')[0].toUpperCase(), style: TextStyle(color: _getStatusColor(status), fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(width: 12),
+        // ✅ FIXED: Use Expanded and Column for mobile-friendly layout
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                faculty['name'] ?? '',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Subject: ${faculty['subject'] ?? 'N/A'}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ],
+          ),
+        ),
+        // ✅ FIXED: Status toggle buttons stay on the right
+        _buildStatusToggle(faculty['id'], status),
+      ],
+    ),
+  ),
+);
                 },
               ),
           ),

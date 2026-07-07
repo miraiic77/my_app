@@ -221,47 +221,68 @@ class _BatchManagementScreenState extends State<BatchManagementScreen> {
                     final data = batch.data() as Map<String, dynamic>;
                     
                     return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(color: Colors.blue.shade100, borderRadius: BorderRadius.circular(8)),
-                              child: const Icon(Icons.class_, color: Colors.blue),
-                            ),
-                            const SizedBox(width: 12),
-                            SizedBox(width: 120, child: Text(data['name'] ?? 'Unnamed', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis)),
-                            const SizedBox(width: 8),
-                            SizedBox(width: 150, child: Text('Faculty: ${data['facultyId'] ?? 'N/A'}', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
-                            const SizedBox(width: 8),
-                            SizedBox(width: 120, child: Text('Students: ${data['studentCount'] ?? 0}', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
-                            const Spacer(),
-                            // ✅ ROLE-BASED ACCESS
-                            FutureBuilder<bool>(
-                              future: RoleService().isAdmin(),
-                              builder: (context, snapshot) {
-                                if (!snapshot.hasData || !snapshot.data!) {
-                                  return const SizedBox(); // Hide menu for non-admins
-                                }
-                                
-                                return PopupMenuButton<String>(
-                                  itemBuilder: (context) => [
-                                    const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit, size: 20), SizedBox(width: 8), Text('Edit')])),
-                                    const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete, size: 20, color: Colors.red), SizedBox(width: 8), Text('Delete', style: TextStyle(color: Colors.red))])),
-                                  ],
-                                  onSelected: (value) {
-                                    if (value == 'edit') _editBatch(batch.id, data);
-                                    else if (value == 'delete') _deleteBatch(batch.id);
-                                  },
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
+  margin: const EdgeInsets.only(bottom: 8),
+  child: Padding(
+    padding: const EdgeInsets.all(12),
+    child: Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.blue.shade100, borderRadius: BorderRadius.circular(8)),
+          child: const Icon(Icons.class_, color: Colors.blue),
+        ),
+        const SizedBox(width: 12),
+        // ✅ FIXED: Use Expanded and Column for mobile-friendly layout
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                data['name'] ?? 'Unnamed',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Faculty: ${data['facultyId'] ?? 'N/A'}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Students: ${data['studentCount'] ?? 0}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ],
+          ),
+        ),
+        // ✅ FIXED: PopupMenuButton stays on the right
+        FutureBuilder<bool>(
+          future: RoleService().isAdmin(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData || !snapshot.data!) {
+              return const SizedBox();
+            }
+            return PopupMenuButton<String>(
+              itemBuilder: (context) => [
+                const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit, size: 20), SizedBox(width: 8), Text('Edit')])),
+                const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete, size: 20, color: Colors.red), SizedBox(width: 8), Text('Delete', style: TextStyle(color: Colors.red))])),
+              ],
+              onSelected: (value) {
+                if (value == 'edit') _editBatch(batch.id, data);
+                else if (value == 'delete') _deleteBatch(batch.id);
+              },
+            );
+          },
+        ),
+      ],
+    ),
+  ),
+);
                   },
                 );
               },

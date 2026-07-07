@@ -245,45 +245,74 @@ class _FacultyManagementScreenState extends State<FacultyManagementScreen> {
                     final data = faculty.data() as Map<String, dynamic>;
                     
                     return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: Colors.orange.shade100,
-                              child: Text((data['name'] ?? '?')[0].toUpperCase(), style: TextStyle(color: Colors.orange.shade700, fontWeight: FontWeight.bold)),
-                            ),
-                            const SizedBox(width: 12),
-                            SizedBox(width: 120, child: Text(data['name'] ?? 'Unnamed', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis)),
-                            const SizedBox(width: 8),
-                            SizedBox(width: 180, child: Text('Email: ${data['email'] ?? 'N/A'}', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
-                            SizedBox(width: 130, child: Text('Phone: ${data['phone'] ?? 'N/A'}', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
-                            Expanded(child: Text('Subject: ${data['subject'] ?? 'N/A'}', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
-                            // ✅ ROLE-BASED ACCESS
-                            FutureBuilder<bool>(
-                              future: RoleService().isAdmin(),
-                              builder: (context, snapshot) {
-                                if (!snapshot.hasData || !snapshot.data!) {
-                                  return const SizedBox(); // Hide menu for non-admins
-                                }
-                                
-                                return PopupMenuButton<String>(
-                                  itemBuilder: (context) => [
-                                    const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit, size: 20), SizedBox(width: 8), Text('Edit')])),
-                                    const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete, size: 20, color: Colors.red), SizedBox(width: 8), Text('Delete', style: TextStyle(color: Colors.red))])),
-                                  ],
-                                  onSelected: (value) {
-                                    if (value == 'edit') _editFaculty(faculty.id, data);
-                                    else if (value == 'delete') _deleteFaculty(faculty.id);
-                                  },
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
+  margin: const EdgeInsets.only(bottom: 8),
+  child: Padding(
+    padding: const EdgeInsets.all(12),
+    child: Row(
+      children: [
+        CircleAvatar(
+          backgroundColor: Colors.orange.shade100,
+          child: Text((data['name'] ?? '?')[0].toUpperCase(), style: TextStyle(color: Colors.orange.shade700, fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(width: 12),
+        // ✅ FIXED: Use Expanded and Column for mobile-friendly layout
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                data['name'] ?? 'Unnamed',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Email: ${data['email'] ?? 'N/A'}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Phone: ${data['phone'] ?? 'N/A'}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Subject: ${data['subject'] ?? 'N/A'}',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ],
+          ),
+        ),
+        // ✅ FIXED: PopupMenuButton stays on the right
+        FutureBuilder<bool>(
+          future: RoleService().isAdmin(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData || !snapshot.data!) {
+              return const SizedBox();
+            }
+            return PopupMenuButton<String>(
+              itemBuilder: (context) => [
+                const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit, size: 20), SizedBox(width: 8), Text('Edit')])),
+                const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete, size: 20, color: Colors.red), SizedBox(width: 8), Text('Delete', style: TextStyle(color: Colors.red))])),
+              ],
+              onSelected: (value) {
+                if (value == 'edit') _editFaculty(faculty.id, data);
+                else if (value == 'delete') _deleteFaculty(faculty.id);
+              },
+            );
+          },
+        ),
+      ],
+    ),
+  ),
+);
                   },
                 );
               },

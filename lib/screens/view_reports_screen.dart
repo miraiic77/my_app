@@ -562,7 +562,16 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                     margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                     child: ExpansionTile(
                       leading: CircleAvatar(backgroundColor: studentPercentage >= 75 ? Colors.green : studentPercentage >= 50 ? Colors.orange : Colors.red, child: Text(studentName[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                      title: Row(children: [SizedBox(width: 120, child: Text(studentName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis)), const SizedBox(width: 8), SizedBox(width: 120, child: Text('Roll: $rollNumber', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)), SizedBox(width: 100, child: Text('Batch: $batchName', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis))]),
+                      title: Expanded(
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(studentName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis, maxLines: 1),
+      const SizedBox(height: 2),
+      Text('Roll: $rollNumber | Batch: $batchName', style: const TextStyle(fontSize: 12, color: Colors.grey), overflow: TextOverflow.ellipsis, maxLines: 1),
+    ],
+  ),
+),
                       subtitle: Text('Attendance: ${studentPercentage.toStringAsFixed(0)}% (${studentPresent}P/${studentAbsent}A/${studentLate}L)', style: TextStyle(color: studentPercentage >= 75 ? Colors.green : studentPercentage >= 50 ? Colors.orange : Colors.red, fontWeight: FontWeight.bold)),
                       trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: studentPercentage >= 75 ? Colors.green.shade100 : studentPercentage >= 50 ? Colors.orange.shade100 : Colors.red.shade100, borderRadius: BorderRadius.circular(20), border: Border.all(color: studentPercentage >= 75 ? Colors.green : studentPercentage >= 50 ? Colors.orange : Colors.red)), child: Text('${studentTotal} Records', style: TextStyle(color: studentPercentage >= 75 ? Colors.green.shade700 : studentPercentage >= 50 ? Colors.orange.shade700 : Colors.red.shade700, fontWeight: FontWeight.bold))),
                       children: [
@@ -695,7 +704,16 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                     margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                     child: ExpansionTile(
                       leading: CircleAvatar(backgroundColor: facultyPercentage >= 75 ? Colors.green : facultyPercentage >= 50 ? Colors.orange : Colors.red, child: Text(facultyName[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                      title: Row(children: [SizedBox(width: 120, child: Text(facultyName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis)), const SizedBox(width: 8), SizedBox(width: 150, child: Text('Subject: $subject', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis))]),
+                      title: Expanded(
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(facultyName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis, maxLines: 1),
+      const SizedBox(height: 2),
+      Text('Subject: $subject', style: const TextStyle(fontSize: 12, color: Colors.grey), overflow: TextOverflow.ellipsis, maxLines: 1),
+    ],
+  ),
+),
                       subtitle: Text('Attendance: ${facultyPercentage.toStringAsFixed(0)}% (${facultyPresent}P/${facultyAbsent}A/${facultyLate}L)', style: TextStyle(color: facultyPercentage >= 75 ? Colors.green : facultyPercentage >= 50 ? Colors.orange : Colors.red, fontWeight: FontWeight.bold)),
                       trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: facultyPercentage >= 75 ? Colors.green.shade100 : facultyPercentage >= 50 ? Colors.orange.shade100 : Colors.red.shade100, borderRadius: BorderRadius.circular(20), border: Border.all(color: facultyPercentage >= 75 ? Colors.green : facultyPercentage >= 50 ? Colors.orange : Colors.red)), child: Text('${facultyTotal} Records', style: TextStyle(color: facultyPercentage >= 75 ? Colors.green.shade700 : facultyPercentage >= 50 ? Colors.orange.shade700 : Colors.red.shade700, fontWeight: FontWeight.bold))),
                       children: [
@@ -888,17 +906,16 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                           const SizedBox(height: 12),
                           const Divider(),
                           const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              _buildSummaryStat('Total Students', '$totalStudents', Colors.blue),
-                              const SizedBox(width: 8),
-                              _buildSummaryStat('Present', '$present', Colors.green),
-                              const SizedBox(width: 8),
-                              _buildSummaryStat('Absent', '$absent', Colors.red),
-                              const SizedBox(width: 8),
-                              _buildSummaryStat('Late', '$late', Colors.orange),
-                            ],
-                          ),
+                          Wrap(
+  spacing: 8,
+  runSpacing: 8,
+  children: [
+    SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Total Students', '$totalStudents', Colors.blue)),
+    SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Present', '$present', Colors.green)),
+    SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Absent', '$absent', Colors.red)),
+    SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Late', '$late', Colors.orange)),
+  ],
+),
                         ],
                       ),
                     ),
@@ -934,6 +951,30 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+    // ✅ NEW: Non-Expanded version for use in Wrap
+  Widget _buildSummaryStatWrap(String label, String value, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color),
+          ),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
