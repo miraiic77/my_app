@@ -23,7 +23,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
   int _selectedMonth = DateTime.now().month;
   int _selectedYear = DateTime.now().year;
   
-  // NEW: Toggle for Visual Analytics
   bool _isFacultyAnalytics = false;
 
   @override
@@ -183,7 +182,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
     );
   }
 
-  // --- 📊 NEW: VISUAL ANALYTICS TAB ---
   Widget _buildVisualAnalytics() {
     final collectionName = _isFacultyAnalytics ? 'faculty_attendance' : 'student_attendance';
     final titleText = _isFacultyAnalytics ? 'Faculty Analytics' : 'Student Analytics';
@@ -236,7 +234,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                 return const Center(child: Text('No attendance records found for the selected date range.'));
               }
 
-              // Group by Batch for Bar Chart
               Map<String, int> batchPresent = {};
               Map<String, int> batchTotal = {};
               for (var doc in filteredRecords) {
@@ -261,26 +258,21 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                     Text(titleText, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.teal)),
                     const SizedBox(height: 12),
                     
-                    // ✅ CLICKABLE SUMMARY CARDS
-                    Row(
+                    // ✅ FIXED: Use Wrap for stat cards on mobile
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
-                        _buildStatCard('Total', '$total', Colors.blue),
-                        const SizedBox(width: 8),
-                        _buildStatCard('Present', '$present', Colors.green, onTap: () {
+                        SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Total', '$total', Colors.blue)),
+                        SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Present', '$present', Colors.green, onTap: () {
                           final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'present').toList();
                           _showAttendanceList('Present List', list, _isFacultyAnalytics);
-                        }),
-                        const SizedBox(width: 8),
-                        _buildStatCard('Absent', '$absent', Colors.red, onTap: () {
+                        })),
+                        SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Absent', '$absent', Colors.red, onTap: () {
                           final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'absent').toList();
                           _showAttendanceList('Absent List', list, _isFacultyAnalytics);
-                        }),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(child: _buildStatCard('Late', '$late', Colors.orange, onTap: () {
+                        })),
+                        SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Late', '$late', Colors.orange, onTap: () {
                           final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'late').toList();
                           _showAttendanceList('Late List', list, _isFacultyAnalytics);
                         })),
@@ -288,7 +280,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                     ),
                     const SizedBox(height: 20),
                     
-                    // Pie Chart
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
@@ -320,7 +311,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                     ),
                     const SizedBox(height: 20),
                     
-                    // Bar Chart
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
@@ -407,7 +397,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
     );
   }
 
-  // ✅ NEW: Shows the list of students/faculty when a card is clicked
   void _showAttendanceList(String title, List<QueryDocumentSnapshot> records, bool isFaculty) {
     showModalBottomSheet(
       context: context,
@@ -468,9 +457,8 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
       },
     );
   }
-  // ------------------------------------
 
-   Widget _buildStudentReports() {
+  Widget _buildStudentReports() {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance.collection('student_attendance').orderBy('date').snapshots(),
       builder: (context, snapshot) {
@@ -504,42 +492,44 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
         int late = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'late').length;
         double attendancePercentage = totalRecords > 0 ? ((present + late) / totalRecords * 100) : 0;
 
-        return Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16), color: Colors.white,
-              child: Column(children: [
-                // ✅ FIXED: Removed the extra closing parenthesis here
-                Row(
-                  children: [
-                    _buildStatCard('Total', '$totalRecords', Colors.blue),
-                    const SizedBox(width: 8),
-                    _buildStatCard('Present', '$present', Colors.green, onTap: () {
-                      final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'present').toList();
-                      _showAttendanceList('Present Students', list, false);
-                    }),
-                    const SizedBox(width: 8),
-                    _buildStatCard('Absent', '$absent', Colors.red, onTap: () {
-                      final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'absent').toList();
-                      _showAttendanceList('Absent Students', list, false);
-                    }),
-                    const SizedBox(width: 8),
-                    _buildStatCard('Late', '$late', Colors.orange, onTap: () {
-                      final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'late').toList();
-                      _showAttendanceList('Late Students', list, false);
-                    }),
-                  ],
-                ), 
-                const SizedBox(height: 12),
-                Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.teal.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.teal.shade200)), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.analytics, color: Colors.teal, size: 32), const SizedBox(width: 12), Text('Overall Attendance Rate: ${attendancePercentage.toStringAsFixed(1)}%', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.teal))])),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(child: ElevatedButton.icon(onPressed: () => _exportStudentCsv(groupedByStudent), icon: const Icon(Icons.file_download), label: const Text('Export CSV'), style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white))),
+        // ✅ FIXED: Make the entire screen scrollable
+        return SingleChildScrollView(
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                color: Colors.white,
+                child: Column(children: [
+                  // ✅ FIXED: Use Wrap for stat cards
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Total', '$totalRecords', Colors.blue)),
+                      SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Present', '$present', Colors.green, onTap: () {
+                        final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'present').toList();
+                        _showAttendanceList('Present Students', list, false);
+                      })),
+                      SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Absent', '$absent', Colors.red, onTap: () {
+                        final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'absent').toList();
+                        _showAttendanceList('Absent Students', list, false);
+                      })),
+                      SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Late', '$late', Colors.orange, onTap: () {
+                        final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'late').toList();
+                        _showAttendanceList('Late Students', list, false);
+                      })),
+                    ],
+                  ), 
+                  const SizedBox(height: 12),
+                  Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.teal.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.teal.shade200)), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.analytics, color: Colors.teal, size: 28), const SizedBox(width: 8), Flexible(child: Text('Overall: ${attendancePercentage.toStringAsFixed(1)}%', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.teal)))])),
+                  const SizedBox(height: 12),
+                  SizedBox(width: double.infinity, child: ElevatedButton.icon(onPressed: () => _exportStudentCsv(groupedByStudent), icon: const Icon(Icons.file_download), label: const Text('Export CSV'), style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white))),
                 ]),
-              ]),
-            ),
-            Expanded(
-              child: ListView.builder(
+              ),
+              // ✅ FIXED: ListView is now inside SingleChildScrollView, so no Expanded needed
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(8),
                 itemCount: groupedByStudent.length,
                 itemBuilder: (context, index) {
@@ -562,18 +552,16 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                     margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                     child: ExpansionTile(
                       leading: CircleAvatar(backgroundColor: studentPercentage >= 75 ? Colors.green : studentPercentage >= 50 ? Colors.orange : Colors.red, child: Text(studentName[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                      title: Expanded(
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(studentName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis, maxLines: 1),
-      const SizedBox(height: 2),
-      Text('Roll: $rollNumber | Batch: $batchName', style: const TextStyle(fontSize: 12, color: Colors.grey), overflow: TextOverflow.ellipsis, maxLines: 1),
-    ],
-  ),
-),
+                      title: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(studentName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis, maxLines: 1),
+                          const SizedBox(height: 2),
+                          Text('Roll: $rollNumber | Batch: $batchName', style: const TextStyle(fontSize: 12, color: Colors.grey), overflow: TextOverflow.ellipsis, maxLines: 1),
+                        ],
+                      ),
                       subtitle: Text('Attendance: ${studentPercentage.toStringAsFixed(0)}% (${studentPresent}P/${studentAbsent}A/${studentLate}L)', style: TextStyle(color: studentPercentage >= 75 ? Colors.green : studentPercentage >= 50 ? Colors.orange : Colors.red, fontWeight: FontWeight.bold)),
-                      trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: studentPercentage >= 75 ? Colors.green.shade100 : studentPercentage >= 50 ? Colors.orange.shade100 : Colors.red.shade100, borderRadius: BorderRadius.circular(20), border: Border.all(color: studentPercentage >= 75 ? Colors.green : studentPercentage >= 50 ? Colors.orange : Colors.red)), child: Text('${studentTotal} Records', style: TextStyle(color: studentPercentage >= 75 ? Colors.green.shade700 : studentPercentage >= 50 ? Colors.orange.shade700 : Colors.red.shade700, fontWeight: FontWeight.bold))),
+                      trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: studentPercentage >= 75 ? Colors.green.shade100 : studentPercentage >= 50 ? Colors.orange.shade100 : Colors.red.shade100, borderRadius: BorderRadius.circular(20), border: Border.all(color: studentPercentage >= 75 ? Colors.green : studentPercentage >= 50 ? Colors.orange : Colors.red)), child: Text('${studentTotal}', style: TextStyle(color: studentPercentage >= 75 ? Colors.green.shade700 : studentPercentage >= 50 ? Colors.orange.shade700 : Colors.red.shade700, fontWeight: FontWeight.bold, fontSize: 12))),
                       children: [
                         Container(
                           padding: const EdgeInsets.all(16),
@@ -607,14 +595,14 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                   );
                 },
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
 
-    Widget _buildFacultyReports() {
+  Widget _buildFacultyReports() {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance.collection('faculty_attendance').orderBy('date').snapshots(),
       builder: (context, snapshot) {
@@ -647,42 +635,42 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
         int late = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'late').length;
         double attendancePercentage = totalRecords > 0 ? ((present + late) / totalRecords * 100) : 0;
 
-        return Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16), color: Colors.white,
-              child: Column(children: [
-                // ✅ UPDATED: Added onTap for Faculty cards
-                Row(
-                  children: [
-                    _buildStatCard('Total', '$totalRecords', Colors.blue),
-                    const SizedBox(width: 8),
-                    _buildStatCard('Present', '$present', Colors.green, onTap: () {
-                      final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'present').toList();
-                      _showAttendanceList('Present Faculty', list, true);
-                    }),
-                    const SizedBox(width: 8),
-                    _buildStatCard('Absent', '$absent', Colors.red, onTap: () {
-                      final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'absent').toList();
-                      _showAttendanceList('Absent Faculty', list, true);
-                    }),
-                    const SizedBox(width: 8),
-                    _buildStatCard('Late', '$late', Colors.orange, onTap: () {
-                      final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'late').toList();
-                      _showAttendanceList('Late Faculty', list, true);
-                    }),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.teal.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.teal.shade200)), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.analytics, color: Colors.teal, size: 32), const SizedBox(width: 12), Text('Overall Attendance Rate: ${attendancePercentage.toStringAsFixed(1)}%', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.teal))])),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(child: ElevatedButton.icon(onPressed: () => _exportFacultyCsv(groupedByFaculty), icon: const Icon(Icons.file_download), label: const Text('Export CSV'), style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white))),
+        // ✅ FIXED: Make the entire screen scrollable
+        return SingleChildScrollView(
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                color: Colors.white,
+                child: Column(children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Total', '$totalRecords', Colors.blue)),
+                      SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Present', '$present', Colors.green, onTap: () {
+                        final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'present').toList();
+                        _showAttendanceList('Present Faculty', list, true);
+                      })),
+                      SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Absent', '$absent', Colors.red, onTap: () {
+                        final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'absent').toList();
+                        _showAttendanceList('Absent Faculty', list, true);
+                      })),
+                      SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildStatCardWrap('Late', '$late', Colors.orange, onTap: () {
+                        final list = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'late').toList();
+                        _showAttendanceList('Late Faculty', list, true);
+                      })),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.teal.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.teal.shade200)), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.analytics, color: Colors.teal, size: 28), const SizedBox(width: 8), Flexible(child: Text('Overall: ${attendancePercentage.toStringAsFixed(1)}%', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.teal)))])),
+                  const SizedBox(height: 12),
+                  SizedBox(width: double.infinity, child: ElevatedButton.icon(onPressed: () => _exportFacultyCsv(groupedByFaculty), icon: const Icon(Icons.file_download), label: const Text('Export CSV'), style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white))),
                 ]),
-              ]),
-            ),
-            Expanded(
-              child: ListView.builder(
+              ),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(8),
                 itemCount: groupedByFaculty.length,
                 itemBuilder: (context, index) {
@@ -704,18 +692,16 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                     margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                     child: ExpansionTile(
                       leading: CircleAvatar(backgroundColor: facultyPercentage >= 75 ? Colors.green : facultyPercentage >= 50 ? Colors.orange : Colors.red, child: Text(facultyName[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                      title: Expanded(
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(facultyName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis, maxLines: 1),
-      const SizedBox(height: 2),
-      Text('Subject: $subject', style: const TextStyle(fontSize: 12, color: Colors.grey), overflow: TextOverflow.ellipsis, maxLines: 1),
-    ],
-  ),
-),
+                      title: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(facultyName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis, maxLines: 1),
+                          const SizedBox(height: 2),
+                          Text('Subject: $subject', style: const TextStyle(fontSize: 12, color: Colors.grey), overflow: TextOverflow.ellipsis, maxLines: 1),
+                        ],
+                      ),
                       subtitle: Text('Attendance: ${facultyPercentage.toStringAsFixed(0)}% (${facultyPresent}P/${facultyAbsent}A/${facultyLate}L)', style: TextStyle(color: facultyPercentage >= 75 ? Colors.green : facultyPercentage >= 50 ? Colors.orange : Colors.red, fontWeight: FontWeight.bold)),
-                      trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: facultyPercentage >= 75 ? Colors.green.shade100 : facultyPercentage >= 50 ? Colors.orange.shade100 : Colors.red.shade100, borderRadius: BorderRadius.circular(20), border: Border.all(color: facultyPercentage >= 75 ? Colors.green : facultyPercentage >= 50 ? Colors.orange : Colors.red)), child: Text('${facultyTotal} Records', style: TextStyle(color: facultyPercentage >= 75 ? Colors.green.shade700 : facultyPercentage >= 50 ? Colors.orange.shade700 : Colors.red.shade700, fontWeight: FontWeight.bold))),
+                      trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: facultyPercentage >= 75 ? Colors.green.shade100 : facultyPercentage >= 50 ? Colors.orange.shade100 : Colors.red.shade100, borderRadius: BorderRadius.circular(20), border: Border.all(color: facultyPercentage >= 75 ? Colors.green : facultyPercentage >= 50 ? Colors.orange : Colors.red)), child: Text('${facultyTotal}', style: TextStyle(color: facultyPercentage >= 75 ? Colors.green.shade700 : facultyPercentage >= 50 ? Colors.orange.shade700 : Colors.red.shade700, fontWeight: FontWeight.bold, fontSize: 12))),
                       children: [
                         Container(
                           padding: const EdgeInsets.all(16),
@@ -749,8 +735,8 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                   );
                 },
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -829,37 +815,40 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
           return const Center(child: Text('No attendance records found for this month'));
         }
 
-        return Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              color: Colors.teal.shade50,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.calendar_month, color: Colors.teal, size: 32),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Attendance Summary - ${_getMonthName(_selectedMonth)} $_selectedYear',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.teal),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => _exportMonthlySummary(summaryList),
-                  icon: const Icon(Icons.file_download),
-                  label: const Text('Export Summary to CSV'),
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 12)),
+        // ✅ FIXED: Make scrollable
+        return SingleChildScrollView(
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                color: Colors.teal.shade50,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.calendar_month, color: Colors.teal, size: 32),
+                    const SizedBox(width: 12),
+                    Flexible(child: Text(
+                      'Summary - ${_getMonthName(_selectedMonth)} $_selectedYear',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.teal),
+                    )),
+                  ],
                 ),
               ),
-            ),
-            Expanded(
-              child: ListView.builder(
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _exportMonthlySummary(summaryList),
+                    icon: const Icon(Icons.file_download),
+                    label: const Text('Export Summary to CSV'),
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 12)),
+                  ),
+                ),
+              ),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(8),
                 itemCount: summaryList.length,
                 itemBuilder: (context, index) {
@@ -884,11 +873,10 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                             children: [
                               Icon(Icons.class_, color: Colors.blue, size: 24),
                               const SizedBox(width: 8),
-                              Text(
+                              Expanded(child: Text(
                                 batchName,
                                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                              ),
-                              const Spacer(),
+                              )),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(
@@ -907,54 +895,28 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                           const Divider(),
                           const SizedBox(height: 8),
                           Wrap(
-  spacing: 8,
-  runSpacing: 8,
-  children: [
-    SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Total Students', '$totalStudents', Colors.blue)),
-    SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Present', '$present', Colors.green)),
-    SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Absent', '$absent', Colors.red)),
-    SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Late', '$late', Colors.orange)),
-  ],
-),
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Total Students', '$totalStudents', Colors.blue)),
+                              SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Present', '$present', Colors.green)),
+                              SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Absent', '$absent', Colors.red)),
+                              SizedBox(width: (MediaQuery.of(context).size.width - 56) / 2, child: _buildSummaryStatWrap('Late', '$late', Colors.orange)),
+                            ],
+                          ),
                         ],
                       ),
                     ),
                   );
                 },
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
 
-  Widget _buildSummaryStat(String label, String value, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withOpacity(0.3)),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color),
-            ),
-            Text(
-              label,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-    // ✅ NEW: Non-Expanded version for use in Wrap
   Widget _buildSummaryStatWrap(String label, String value, Color color) {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -979,31 +941,28 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
     );
   }
 
-  // ✅ UPDATED: Now supports onTap for clickable cards
-  Widget _buildStatCard(String label, String value, Color color, {VoidCallback? onTap}) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withOpacity(0.3)),
-          ),
-          child: Column(
-            children: [
-              Text(
-                value, 
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color),
-              ),
-              Text(
-                label, 
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade700), 
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+  Widget _buildStatCardWrap(String label, String value, Color color, {VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withOpacity(0.3)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value, 
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color),
+            ),
+            Text(
+              label, 
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade700), 
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );
