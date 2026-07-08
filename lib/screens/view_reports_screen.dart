@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../services/csv_service.dart';
 import '../services/role_service.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class ViewReportsScreen extends StatefulWidget {
   const ViewReportsScreen({super.key});
@@ -86,6 +89,20 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
         title: const Text('View Reports'),
         backgroundColor: Colors.teal,
         foregroundColor: Colors.white,
+        
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.sync),
+            tooltip: 'Sync to Google Sheets',
+            onPressed: _syncToGoogleSheets,
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_sweep),
+            tooltip: 'Monthly Cleanup',
+            onPressed: _monthlyCleanup,
+          ),
+        ],
+
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: Colors.white,
@@ -258,7 +275,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                     Text(titleText, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.teal)),
                     const SizedBox(height: 12),
                     
-                    // ✅ FIXED: Use Wrap for stat cards on mobile
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -492,7 +508,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
         int late = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'late').length;
         double attendancePercentage = totalRecords > 0 ? ((present + late) / totalRecords * 100) : 0;
 
-        // ✅ FIXED: Make the entire screen scrollable
         return SingleChildScrollView(
           child: Column(
             children: [
@@ -500,7 +515,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                 padding: const EdgeInsets.all(12),
                 color: Colors.white,
                 child: Column(children: [
-                  // ✅ FIXED: Use Wrap for stat cards
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -526,7 +540,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
                   SizedBox(width: double.infinity, child: ElevatedButton.icon(onPressed: () => _exportStudentCsv(groupedByStudent), icon: const Icon(Icons.file_download), label: const Text('Export CSV'), style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white))),
                 ]),
               ),
-              // ✅ FIXED: ListView is now inside SingleChildScrollView, so no Expanded needed
               ListView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -635,7 +648,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
         int late = filteredRecords.where((doc) => (doc.data() as Map<String, dynamic>)['status'] == 'late').length;
         double attendancePercentage = totalRecords > 0 ? ((present + late) / totalRecords * 100) : 0;
 
-        // ✅ FIXED: Make the entire screen scrollable
         return SingleChildScrollView(
           child: Column(
             children: [
@@ -815,7 +827,6 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
           return const Center(child: Text('No attendance records found for this month'));
         }
 
-        // ✅ FIXED: Make scrollable
         return SingleChildScrollView(
           child: Column(
             children: [
@@ -1041,5 +1052,346 @@ class _ViewReportsScreenState extends State<ViewReportsScreen>
     String csv = CsvService.convertToCsv(exportData);
     CsvService.downloadCsv(csv, 'monthly_summary_${_getMonthName(_selectedMonth)}_$_selectedYear.csv');
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Monthly summary exported successfully!')));
+  }
+
+  Future<void> _syncToGoogleSheets() async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final scriptUrl = 'https://script.google.com/macros/s/AKfycbyQjA6uZq9w7CMo8IXMntLOp0De2LsfBqU_EPpFQqOOhSedwqY57-IP28thuM24txEI/exec';
+      
+      final response = await http.get(Uri.parse(scriptUrl));
+
+      if (mounted) Navigator.pop(context);
+
+      if (response.statusCode == 200) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('✅ Successfully synced to Google Sheets!'), 
+              backgroundColor: Colors.green, 
+              duration: Duration(seconds: 3)
+            ),
+          );
+        }
+        print('Script response: ${response.body}');
+      }
+    } catch (e) {
+      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('⚠️ Sync error: $e\n\nTry manual sync from Apps Script.'), 
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    }
+  }
+
+  // ✅ NEW: Monthly Cleanup with Safety Checks
+  Future<void> _monthlyCleanup() async {
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => const Center(child: CircularProgressIndicator()),
+  );
+
+  try {
+    // Check for unsynced records
+    final unsyncedStudents = await FirebaseFirestore.instance
+        .collection('student_attendance')
+        .where('syncedToSheet', isEqualTo: false)
+        .get();
+
+    final unsyncedFaculty = await FirebaseFirestore.instance
+        .collection('faculty_attendance')
+        .where('syncedToSheet', isEqualTo: false)
+        .get();
+
+    if (mounted) Navigator.pop(context);
+
+    if (unsyncedStudents.docs.isNotEmpty || unsyncedFaculty.docs.isNotEmpty) {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Row(children: [Icon(Icons.warning, color: Colors.orange), SizedBox(width: 8), Text('⚠️ Cannot Cleanup')]),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Some records are not yet synced to Google Sheets:'),
+              const SizedBox(height: 12),
+              if (unsyncedStudents.docs.isNotEmpty)
+                Text('• ${unsyncedStudents.docs.length} student records unsynced'),
+              if (unsyncedFaculty.docs.isNotEmpty)
+                Text('• ${unsyncedFaculty.docs.length} faculty records unsynced'),
+              const SizedBox(height: 12),
+              const Text('Please sync all records first!', style: TextStyle(fontWeight: FontWeight.bold)),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _syncToGoogleSheets();
+              },
+              icon: const Icon(Icons.sync),
+              label: const Text('Sync Now'),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    // ✅ SIMPLIFIED: Just ask user if they exported CSV
+    if (mounted) {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Row(children: [Icon(Icons.delete_forever, color: Colors.red), SizedBox(width: 8), Text('🧹 Monthly Cleanup')]),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('This will permanently delete ALL attendance records.'),
+              const SizedBox(height: 16),
+              _buildCheckItem('All records synced to Google Sheets', true),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.blue),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.blue, size: 20),
+                    SizedBox(width: 8),
+                    Expanded(child: Text('Make sure you have exported CSV backup before proceeding!', style: TextStyle(fontSize: 12))),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text('Type "DELETE" to confirm:', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              TextField(
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  hintText: 'Type DELETE',
+                ),
+                onChanged: (value) {
+                  if (value == 'DELETE') {
+                    Navigator.pop(ctx);
+                    _confirmAndDeleteAll();
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _exportAllAttendanceCsv();
+              },
+              icon: const Icon(Icons.file_download),
+              label: const Text('Export CSV First'),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
+            ),
+          ],
+        ),
+      );
+    }
+  } catch (e) {
+    if (mounted) Navigator.pop(context);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('❌ Error: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+}
+
+  Widget _buildCheckItem(String label, bool isChecked) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(
+            isChecked ? Icons.check_circle : Icons.cancel,
+            color: isChecked ? Colors.green : Colors.red,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmAndDeleteAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('⚠️ FINAL WARNING'),
+        content: const Text(
+          'This action CANNOT be undone!\n\n'
+          'All student and faculty attendance records will be permanently deleted.\n\n'
+          'Make sure you have:\n'
+          '✓ Synced to Google Sheets\n'
+          '✓ Exported CSV backup\n\n'
+          'Are you absolutely sure?',
+          style: TextStyle(fontSize: 14),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text('YES, DELETE EVERYTHING'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final students = await FirebaseFirestore.instance.collection('student_attendance').get();
+      for (var doc in students.docs) {
+        await doc.reference.delete();
+      }
+
+      final faculty = await FirebaseFirestore.instance.collection('faculty_attendance').get();
+      for (var doc in faculty.docs) {
+        await doc.reference.delete();
+      }
+
+      await FirebaseFirestore.instance.collection('system_logs').add({
+        'type': 'monthly_cleanup',
+        'timestamp': Timestamp.now(),
+        'studentsDeleted': students.docs.length,
+        'facultyDeleted': faculty.docs.length,
+        'performedBy': FirebaseAuth.instance.currentUser?.email ?? 'Unknown',
+      });
+
+      if (mounted) Navigator.pop(context);
+
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Row(children: [Icon(Icons.check_circle, color: Colors.green), SizedBox(width: 8), Text('✅ Cleanup Complete')]),
+            content: Text('Successfully deleted:\n• ${students.docs.length} student records\n• ${faculty.docs.length} faculty records'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('❌ Error during cleanup: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _exportAllAttendanceCsv() async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final students = await FirebaseFirestore.instance.collection('student_attendance').get();
+      final faculty = await FirebaseFirestore.instance.collection('faculty_attendance').get();
+
+      List<Map<String, dynamic>> exportData = [];
+
+      for (var doc in students.docs) {
+        final data = doc.data();
+        exportData.add({
+          'Type': 'Student',
+          'Date': data['date'] ?? '',
+          'Name': data['studentName'] ?? '',
+          'Roll/Batch': '${data['rollNumber'] ?? ''} - ${data['batchName'] ?? ''}',
+          'Status': data['status'] ?? '',
+          'Marked By': data['markedBy'] ?? '',
+        });
+      }
+
+      for (var doc in faculty.docs) {
+        final data = doc.data();
+        exportData.add({
+          'Type': 'Faculty',
+          'Date': data['date'] ?? '',
+          'Name': data['facultyName'] ?? '',
+          'Roll/Batch': data['subject'] ?? '',
+          'Status': data['status'] ?? '',
+          'Marked By': data['markedBy'] ?? '',
+        });
+      }
+
+      String csv = CsvService.convertToCsv(exportData);
+      final now = DateTime.now();
+      CsvService.downloadCsv(csv, 'full_backup_${now.year}_${now.month}.csv');
+
+      await FirebaseFirestore.instance.collection('system_logs').add({
+        'type': 'csv_export',
+        'timestamp': Timestamp.now(),
+        'recordsExported': exportData.length,
+        'performedBy': FirebaseAuth.instance.currentUser?.email ?? 'Unknown',
+      });
+
+      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('✅ Exported ${exportData.length} records!'),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('❌ Export error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 }

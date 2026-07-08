@@ -94,29 +94,7 @@ class _FacultyAttendanceScreenState extends State<FacultyAttendanceScreen> {
       }
 
       // --- NEW: Send to Google Sheets ---
-      try {
-        final scriptUrl = 'https://script.google.com/macros/s/AKfycbyQjA6uZq9w7CMo8IXMntLOp0De2LsfBqU_EPpFQqOOhSedwqY57-IP28thuM24txEI/exec'; // Replace with your copied URL
-        
-        List<Map<String, dynamic>> sheetRecords = [];
-        for (var faculty in _faculties) {
-          sheetRecords.add({
-            'date': _formatDate(_selectedDate),
-            'facultyName': faculty['name'],
-            'subject': faculty['subject'],
-            'status': _attendanceStatus[faculty['id']] ?? 'present',
-            'markedBy': currentUser?.email ?? 'Unknown',
-            'markedAt': DateTime.now().toIso8601String(),
-          });
-        }
-
-        await http.post(
-          Uri.parse(scriptUrl),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'type': 'faculty', 'records': sheetRecords}),
-        );
-      } catch (e) {
-        print('Google Sheet sync failed: $e');
-      }
+      
       // ----------------------------------
 
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('✅ Faculty attendance saved and synced!'), backgroundColor: Colors.green, duration: const Duration(seconds: 2)));
