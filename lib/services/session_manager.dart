@@ -8,7 +8,7 @@ class SessionManager {
   SessionManager._internal();
 
   Timer? _logoutTimer;
-  static const Duration _timeout = Duration(minutes: 2);
+  static const Duration _timeout = Duration(minutes: 5);
 
   // Call this when the user successfully logs in
   void startSession() {
